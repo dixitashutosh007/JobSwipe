@@ -1,0 +1,41 @@
+rules_version = '2';
+// Baseline rules for JobSwipe. Tighten before production (see HANDOFF_STATUS.md).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function participant(m) { return isMe(m.seekerId) || isMe(m.recruiterId); }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isMe(uid);
+    }
+
+    match /jobs/{jobId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.recruiterId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.recruiterId == request.auth.uid;
+    }
+
+    match /swipes/{swipeId} {
+      // Read is open to signed-in users so the mutual-match transaction can check the counterpart swipe.
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.resource.data.actorId == request.auth.uid
+        && swipeId == request.resource.data.actorId + '_' + request.resource.data.targetId + '_' + request.resource.data.jobId;
+      allow delete: if signedIn() && resource.data.actorId == request.auth.uid;
+    }
+
+    match /matches/{matchId} {
+      allow read: if signedIn() && (resource == null || participant(resource.data));
+      allow create: if signedIn() && participant(request.resource.data);
+      allow update: if signedIn() && participant(resource.data);
+
+      match /messages/{messageId} {
+        function parent() { return get(/databases/$(database)/documents/matches/$(matchId)).data; }
+        allow read: if signedIn() && participant(parent());
+        allow create: if signedIn() && participant(parent()) && request.resource.data.senderId == request.auth.uid;
+        allow update: if signedIn() && participant(parent());
+      }
+    }
+  }
+}
