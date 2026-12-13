@@ -14,7 +14,9 @@ import {
 } from "@/types/domain";
 import type { MatchBackend, MatchView, SessionUser, SwipeInput, SwipeResult, Unsubscribe } from "./types";
 
-const STORAGE_KEY = "jobswipe-demo-v1";
+// v2: LTM Cloud & Infra dataset (20 roles, 100 talent). Bump when seeds change so stale state never masks them.
+const STORAGE_KEY = "jobswipe-demo-v2";
+const LEGACY_KEYS = ["jobswipe-demo-v1"];
 
 interface DemoState {
   version: 1;
@@ -70,6 +72,11 @@ export class DemoBackend implements MatchBackend {
   // ------------------------------------------------------------------ infra
   private load(): DemoState {
     if (typeof window === "undefined") return seedState();
+    try {
+      for (const k of LEGACY_KEYS) window.localStorage.removeItem(k);
+    } catch {
+      /* storage unavailable */
+    }
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
