@@ -50,13 +50,15 @@ with `eslint-config-next`.
 ├── firestore.rules           ← baseline security rules
 ├── .env.example              ← NEXT_PUBLIC_FIREBASE_* (leave API key empty for demo mode)
 ├── public/                   ← manifest.webmanifest, icon.svg
+├── scripts/                  ← generate-cloud-market-seed.mjs (deterministic demo dataset generator)
 └── src/
     ├── app/
     │   ├── layout.tsx        ← metadata, viewport (viewportFit: cover)
     │   ├── page.tsx          ← <AppProvider><AppShell/></AppProvider>
     │   └── globals.css       ← Tailwind v4 + palette tokens + safe-area helpers
     ├── types/domain.ts       ← Firestore data models + LIMITS + deterministic id helpers
-    ├── data/seed.ts          ← Local Demo dataset (3 recruiters, 6 jobs, 8 talent, pre-staged swipes)
+    ├── data/seed.ts          ← typed wrapper over cloud-market-seed.json (LTM Cloud & Infra: 3 hiring leads, 20 roles, 100 talent, 22 swipes)
+    │   (regenerate the JSON with `node scripts/generate-cloud-market-seed.mjs`; never hand-edit it)
     ├── lib/matching/
     │   ├── fitment.ts        ← hard filters + weighted 0–100 fitment score (pure)
     │   └── deck.ts           ← deck builders, priority boost, mutual check (pure)
@@ -81,8 +83,8 @@ with `eslint-config-next`.
 - UI code imports from `@/services/matchService` only. **Never import `firebase/*` outside `src/services/`.**
 - `loadMatchService()` returns `FirebaseBackend` when `NEXT_PUBLIC_FIREBASE_API_KEY` is set, otherwise `DemoBackend`.
   Both are dynamically imported so the Firebase SDK is code-split away from demo builds.
-- Demo Mode persists to `localStorage` key `jobswipe-demo-v1`, syncs across tabs via the `storage` event, auto-signs in
-  as the seeded Talent (Aarav Mehta) or Hiring Lead (Priya Nair), and simulates up to 3 counterpart chat replies.
+- Demo Mode persists to `localStorage` key `jobswipe-demo-v2` (bump the key whenever seeds change), syncs across tabs via the `storage` event, auto-signs in
+  as the seeded Talent (Aarav Mehta) or Hiring Lead (Priya Nair, TA Lead for LTM Cloud & Infra India), and simulates up to 3 counterpart chat replies.
 - Persona Switcher: demo mode swaps between the two demo identities; Firebase mode flips `users/{uid}.activeRole`.
 
 ## 7. Firestore schema (`src/types/domain.ts`)

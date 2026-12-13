@@ -1,6 +1,6 @@
 # HANDOFF_STATUS.md
 
-_Last updated: 2026-12-12 · Branch: `dev` · Author: Claude (milestone 1: initial build)_
+_Last updated: 2026-12-13 · Branch: `dev` · Author: Claude (milestone 2: LTM Cloud & Infra demo dataset)_
 
 ## Verification status
 
@@ -31,25 +31,45 @@ _Last updated: 2026-12-12 · Branch: `dev` · Author: Claude (milestone 1: initi
 - **Firebase config:** `firebase.json` (Hosting from `out/`), `firestore.rules` (baseline), `firestore.indexes.json`.
 - **PWA basics:** `manifest.webmanifest`, SVG icon, `viewportFit: cover`, safe-area padding.
 
-## 🌱 Pre-seeded demo data (`src/data/seed.ts`)
+## 🌱 Pre-seeded demo data: LTM Cloud & Infra market (milestone 2)
 
-- **Recruiters (3):** Priya Nair (Nimbus Cloud, the demo Hiring Lead), Daniel Okafor (Helix Data), Sofia Alvarez (Orbit Pay).
-- **Roles (6):** Senior Platform Engineer, Site Reliability Engineer (Nimbus); Data Platform Engineer, ML Engineer (Helix);
-  Senior Frontend Engineer, Cloud Security Engineer (Orbit).
-- **Talent (8):** Aarav Mehta (demo Talent), Meera Iyer, Rohan Kapoor, Zara Khan, Ethan Brooks, Ananya Rao,
-  Lucas Ferreira, Kavya Menon. Varied cities, work modes, experience and stacks so hard filters visibly exclude cards.
-- **Pre-staged swipes:**
-  - Priya → Aarav (Senior Platform Engineer) and Daniel → Aarav (Data Platform Engineer). As **Talent**, these two cards
-    show first with the "Hiring Team Interested" badge; swiping right on either creates an instant match.
-  - Meera → Senior Platform Engineer and Ethan → Site Reliability Engineer. As **Hiring Lead** (Priya), swiping right on
-    Meera (Platform role) or Ethan (SRE role) creates an instant match.
+Source of truth: `src/data/cloud-market-seed.json`, generated deterministically by
+`node scripts/generate-cloud-market-seed.mjs` (edit the generator, never the JSON). `src/data/seed.ts` is a thin typed
+wrapper over the JSON; a future Firestore seed script should read the same JSON. localStorage key bumped to
+`jobswipe-demo-v2` (the v1 key is deleted on load) so old demo state never masks the new data.
+
+- **Hiring leads (3, all `companyName: "LTM"`):** Priya Nair (TA Lead India, the demo Hiring Lead, owns the 13 offshore
+  roles), Jordan Ellis (Americas, 5 roles), Hannah de Vries (UK & Europe, 2 roles).
+- **Roles (20):** 2026 market-shaped titles, experience bands, must-haves (≤5) and salary bands.
+  - Bangalore (Hybrid): Technical Architect 16–20, Cloud Architect 10–14, AI Engineer (GenAI) 6–10, SRE 5–9.
+  - Pune (Hybrid): AWS Cloud Engineer 6–10, DevOps Engineer 6–10, FinOps Lead 5–9.
+  - Mumbai (Hybrid): Presales Solution Architect 8–10, Cloud Migration Lead (VMware→Azure) 10–14, Azure Infra Engineer 5–8.
+  - Noida: System Administrator 4–6 (On-site), Cloud Support L2 4–6, Cloud Security Engineer 6–10.
+  - Onsite/US: AWS Alliance Sales (Remote, any US state) 10–15, Client Partner BFSI New York 16–18, Cloud Architect
+    Life Sciences Jersey City 12–16, Migration Program Manager Dallas 12–16, Cloud Operations Lead Tampa 10–14.
+  - Onsite/Europe: Client Partner London 16–18, Azure Cloud Architect Amsterdam 10–15.
+- **Talent (100, fictional):** 5 targeted per role: 2 strong fits, 2 partial fits (1 yr under or overqualified, fewer
+  must-haves, compatible but different work mode) and 1 edge profile removed by a hard filter for that role (other city,
+  too junior, remote-only or zero skill overlap). Cross-matching gives 175 of 2,000 seeker×role pairs passing hard
+  filters (45 high ≥75, 88 mid, 42 low); 11 talent have an empty deck on purpose (remote-only or no local opening).
+- **Demo Talent Aarav Mehta** (Senior SRE, Bangalore, 9 yrs, Hybrid): deck of 3 = Site Reliability Engineer (90%,
+  Hiring Team Interested), Cloud Architect (68%, Hiring Team Interested), AI Engineer (60%). Technical Architect is
+  filtered (experience) and Pune/Mumbai/Noida roles are filtered (city).
+- **Pre-staged swipes (22):** Priya → Aarav on SRE + Cloud Architect; a strong and a partial applicant already
+  right-swiped each of 7 Priya roles (Technical Architect: Ritu Pandey, Sneha Shetty; AWS Engineer: Abhishek Bhat,
+  Suresh Mishra; DevOps: Vikram Thakur, Farah Mathew; AI Engineer: Nikhil Malhotra, Neha Kulkarni; Cloud Support:
+  Varun Shah, Sneha Agarwal; Presales: Tanvi Shah, Imran Verma; Migration Lead: Arjun Shah, Gurpreet Patil);
+  applicants on 4 onsite roles; Jordan → Samantha Murphy (NJ architect), Hannah → Lotte Smit (Amsterdam).
+- Review copies for humans: `roles.csv` and `candidates.csv` in the project files (`demo-data/`).
 
 ### 60-second demo walkthrough
-1. `npm run dev` → opens as **Talent (Aarav)**. Top card: Senior Platform Engineer, 100% fit, "Hiring Team Interested".
+1. `npm run dev` → opens as **Talent (Aarav)**. Top card: Site Reliability Engineer, 90% fit, "Hiring Team Interested".
 2. Swipe right → **It's a Match!** → *Send a message* → tap an icebreaker → simulated reply arrives in ~1.4 s.
-3. **Profile → Hiring Lead** → you're Priya; the match overlay fires for her side too. Pick *Senior Platform Engineer*,
-   pass Ethan, swipe right on Meera → match.
-4. Open a second tab to watch localStorage cross-tab sync. **Profile → Demo tools → Reset demo data** restores seeds.
+3. **Profile → Hiring Lead** → you're Priya; the match overlay fires for her side too. Active role defaults to
+   *Technical Architect – Cloud & Infra* (5 candidates). Top card Abhishek Pillai (97%); swipe right on Ritu Pandey
+   (2nd card, she already applied) → match.
+4. **Profile → Demo tools** lets you become any of the 100 candidates or the 3 hiring leads. **Reset demo data**
+   restores seeds.
 
 ## 🔥 Firebase setup (switch off demo mode)
 
@@ -72,16 +92,16 @@ Clear `localStorage` in `beforeEach` for deterministic seeds. Target specs:
 
 | Spec | Steps / assertions |
 |---|---|
-| `talent-deck.spec` | `card-stack[data-count=4]`; top `card-title` = "Senior Platform Engineer"; `badge-hiring-team-interested` visible; ML Engineer and Cloud Security never appear (hard filters) |
+| `talent-deck.spec` | `card-stack[data-count=3]`; top `card-title` = "Site Reliability Engineer"; 2× `badge-hiring-team-interested`; "Technical Architect – Cloud & Infra" and Pune/Mumbai/Noida roles never appear (hard filters) |
 | `talent-match.spec` | `swipe-interested` → `match-modal` visible → `match-send-message` → `chat-view`; `icebreaker-0` → 1 `chat-message-mine`, then a `chat-message-theirs` within 3 s |
 | `drag-swipe.spec` | mouse drag top card +250px → `stamp-interested` opacity > 0 mid-drag; release → match modal |
 | `pass-rewind.spec` | `swipe-pass` → count −1; `swipe-rewind` → count +1 and same title back on top |
 | `details-sheet.spec` | `swipe-details` → `details-sheet` with `details-description`; `details-sheet-close` hides it |
 | `persona-switch.spec` | `tab-profile` → `persona-hiring-lead` → `demo-banner` text includes "HIRING LEAD"; `active-job-selector` visible |
-| `recruiter-match.spec` | as Hiring Lead on Senior Platform Engineer: `swipe-pass` (Ethan) → `swipe-interested` (Meera) → `match-modal` |
+| `recruiter-match.spec` | as Hiring Lead on "Technical Architect – Cloud & Infra": `card-stack[data-count=5]`; `swipe-pass` (Abhishek Pillai) → `swipe-interested` (Ritu Pandey) → `match-modal` |
 | `unread.spec` | after a match + message from the other persona, `matches-unread-badge` shows; opening chat clears it |
 | `roles.spec` | `job-create` → fill `job-title`, `job-skills` → `job-save` → new `job-row-*`; `job-toggle-*` off removes it from `active-job-selector` |
-| `profile.spec` | edit `profile-city` to "Pune" and save → Discover deck changes (Bengaluru Hybrid role filtered out) |
+| `profile.spec` | edit `profile-city` to "Pune" and save → Discover deck changes (Bangalore SRE/Cloud Architect cards filtered out) |
 
 ### B. Capacitor wrapping (priority 2)
 1. `npm i @capacitor/core @capacitor/cli @capacitor/ios @capacitor/android @capacitor/status-bar @capacitor/keyboard`
@@ -94,7 +114,10 @@ Clear `localStorage` in `beforeEach` for deterministic seeds. Target specs:
 6. Add `android/` and `ios/` to the ESLint ignore list (already present) and document the build in AGENTS.md.
 
 ### C. Pending product/tech items
-- Firestore seed script (`scripts/seed-firestore.ts` using the Admin SDK + `src/data/seed.ts`).
+- Firestore seed script (`scripts/seed-firestore.ts` using the Admin SDK + `src/data/cloud-market-seed.json`: write
+  `recruiters`+`seekers` to `users`, `jobs` to `jobs`, `swipes` to `swipes` with ids from `swipeId()`).
+- The fitment engine has no country/relocation concept: an On-site candidate in India passes a Remote US role if skills
+  overlap. The seed avoids this by giving the US sales role sales-specific must-haves; consider a `country` field later.
 - Tighten `firestore.rules` (field validation, limit swipe reads to participants, prevent `unreadCounts` tampering) and
   consider moving match creation to a Cloud Function trigger for stronger guarantees.
 - Avatar upload (Firebase Storage) — `avatarUrl` currently falls back to generated initials.
